@@ -1,0 +1,14 @@
+{
+  "name": "nas_bot",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Chat with your own AI agent to manage your home NAS over SSH. Hobby project: read SECURITY.md first.",
+  "license": "MIT",
+  "scripts": {
+    "start": "electron app",
+    "test": "node tests/lib.test.js"
+  },
+  "devDependencies": {
+    "electron": "45.5.0"
+  }
+}

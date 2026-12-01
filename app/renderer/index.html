@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'">
+  <title>NAS_BOT</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header id="titlebar">
+    <div class="brand">
+      <img src="../icon.png" alt="" class="brand-icon">
+      <span class="brand-name">NAS_BOT</span>
+      <span class="brand-sep">/</span>
+      <span class="brand-sub" id="chat-title">New chat</span>
+    </div>
+    <div class="title-actions">
+      <button class="mode-badge" id="mode-badge" title="Change in Settings">Suggest mode</button>
+      <button class="ghost" id="btn-status" title="Show or hide the NAS status panel">Status</button>
+      <button class="ghost" id="btn-notes" title="Open the notes your agent reads and writes">Notes</button>
+      <button class="ghost" id="btn-settings" title="NAS address, agent, safety mode">Settings</button>
+    </div>
+  </header>
+
+  <div id="layout">
+    <nav id="chats-pane" aria-label="Chats">
+      <button id="btn-new" class="new-chat">
+        <svg viewBox="0 0 24 24" width="16" height="16"><path fill="currentColor" d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6z"/></svg>
+        New chat
+      </button>
+      <div id="chat-list"></div>
+      <div class="pane-foot" id="running-note"></div>
+    </nav>
+
+    <main id="chat">
+      <div id="scroller">
+        <div id="messages"></div>
+        <div id="empty" class="empty">
+          <img src="../icon.png" alt="" class="empty-icon">
+          <h1>What should we do on the NAS?</h1>
+          <p id="empty-text">Ask in plain language. In Suggest mode your agent writes the commands and you click <b>Run</b> to execute them on the NAS.</p>
+          <div class="suggest">
+            <button data-suggest="Discover my NAS: OS, CPU/RAM, disks and pools, Docker containers, compose file locations, open ports. Read-only, change nothing. Then fill in docs/nas.md.">Discover my NAS</button>
+            <button data-suggest="Is anything down or unhealthy that shouldn't be? Tell me why and how you'd fix it.">Anything down?</button>
+            <button data-suggest="How full are my disks, and what's taking up the most space? Read-only.">Disk space</button>
+          </div>
+        </div>
+      </div>
+
+      <form id="composer" autocomplete="off">
+        <div class="composer-box">
+          <textarea id="input" rows="1" placeholder="Ask your agent to do something on the NAS…" spellcheck="true"></textarea>
+          <button type="submit" id="btn-send" class="send" title="Send (Enter)" aria-label="Send">
+            <svg viewBox="0 0 24 24" width="18" height="18"><path fill="currentColor" d="M3.4 20.4 21 12 3.4 3.6 3.39 10.1 15 12 3.39 13.9z"/></svg>
+          </button>
+          <button type="button" id="btn-stop" class="stop" title="Stop this chat (Esc)" aria-label="Stop" hidden>
+            <svg viewBox="0 0 24 24" width="16" height="16"><rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/></svg>
+          </button>
+        </div>
+        <div class="composer-hint" id="composer-hint"></div>
+      </form>
+    </main>
+
+    <aside id="side">
+      <section class="card" id="nas-card">
+        <div class="card-head">
+          <div class="host">
+            <span class="dot" id="nas-dot"></span>
+            <div>
+              <div class="host-name" id="nas-name">NAS</div>
+              <div class="host-sub" id="nas-sub">Not set up yet</div>
+            </div>
+          </div>
+          <button class="icon-btn" id="btn-refresh" title="Refresh now" aria-label="Refresh">
+            <svg viewBox="0 0 24 24" width="16" height="16"><path fill="currentColor" d="M17.65 6.35A7.95 7.95 0 0 0 12 4a8 8 0 1 0 7.73 10h-2.08A6 6 0 1 1 12 6c1.66 0 3.14.69 4.22 1.78L13 11h7V4z"/></svg>
+          </button>
+        </div>
+        <div id="problems"></div>
+        <div class="meters" id="meters"></div>
+        <div class="chips" id="chips"></div>
+        <details id="containers">
+          <summary><span id="containers-sum">Containers</span></summary>
+          <ul id="container-list"></ul>
+        </details>
+      </section>
+
+      <section class="card quick">
+        <div class="card-title">Quick asks <span class="card-note">each opens a new chat</span></div>
+        <div class="quick-list">
+          <button data-quick="Discover my NAS: OS, CPU/RAM, disks and pools, Docker containers, compose file locations, open ports. Read-only, change nothing. Then fill in docs/nas.md.">Discover my NAS</button>
+          <button data-quick="Run a health check on the NAS: containers, RAM and swap, disks, anything unhealthy. Read-only. Tell me what needs attention and the fix for each.">Health check</button>
+          <button data-quick="What's using the most RAM and swap on the NAS right now? Read-only. Suggest what I could stop.">What's using RAM?</button>
+          <button data-quick="Check my disks: usage per volume, SMART health if available, and what's growing. Read-only.">Disks & health</button>
+          <button data-quick="Summarize notes/changelog.md: what changed on the NAS recently, and what's still open?">Recent changes</button>
+        </div>
+      </section>
+    </aside>
+  </div>
+
+  <!-- Settings / first-run setup -->
+  <div id="settings" class="overlay" hidden>
+    <form class="sheet" id="settings-form" autocomplete="off">
+      <div class="sheet-head">
+        <h2 id="settings-title">Settings</h2>
+        <button type="button" class="icon-btn" id="settings-close" aria-label="Close">✕</button>
+      </div>
+      <p class="sheet-warn"><b>Hobby use only.</b> NAS_BOT lets an AI agent run commands on your NAS. Read SECURITY.md before using it on anything you can't afford to lose.</p>
+
+      <fieldset>
+        <legend>Your NAS</legend>
+        <label>Name <input name="nasName" placeholder="My NAS"></label>
+        <div class="row">
+          <label class="grow">Address <input name="host" placeholder="192.168.1.20 or nas.local" required></label>
+          <label class="narrow">Port <input name="port" type="number" min="1" max="65535" placeholder="22"></label>
+        </div>
+        <div class="row">
+          <label class="grow">SSH user <input name="user" placeholder="admin" required></label>
+          <label class="grow">SSH key file <span class="opt">optional</span><input name="sshKey" placeholder="uses your default key"></label>
+        </div>
+        <p class="hint">Uses key-based SSH (no passwords are stored). Set it up once with <code>ssh-keygen</code> and <code>ssh-copy-id</code> (see README).</p>
+      </fieldset>
+
+      <fieldset>
+        <legend>Your AI agent</legend>
+        <label>Agent <select name="preset" id="preset"></select></label>
+        <p class="hint" id="preset-note"></p>
+        <label id="row-command">Command <input name="customCommand" placeholder="codex exec --skip-git-repo-check -"></label>
+        <label id="row-model">Model <span class="opt">optional</span><input name="model" placeholder="leave blank for your default"></label>
+      </fieldset>
+
+      <fieldset>
+        <legend>Safety mode</legend>
+        <label class="radio"><input type="radio" name="mode" value="suggest"> <span><b>Suggest</b> (recommended). The agent writes commands; nothing runs until you click <b>Run</b>.</span></label>
+        <label class="radio"><input type="radio" name="mode" value="autopilot"> <span><b>Autopilot</b>. The agent runs SSH commands itself, without asking each time. Claude Code only.</span></label>
+        <label class="check" id="row-accept" hidden><input type="checkbox" name="accept"> <span>I understand the agent can run any command my SSH user can (on most NAS setups that is effectively root), and that a mistake or a prompt-injection can delete data.</span></label>
+      </fieldset>
+
+      <details class="advanced">
+        <summary>Advanced</summary>
+        <div class="row">
+          <label class="grow">Status refresh (seconds) <input name="statusIntervalSec" type="number" min="15" placeholder="60"></label>
+          <label class="grow">VPN container <span class="opt">optional</span><input name="vpnContainer" placeholder="gluetun"></label>
+        </div>
+        <label>Containers that may be stopped <span class="opt">comma-separated, * allowed</span><input name="ignoreStopped" placeholder="old-*, test-app"></label>
+        <label class="check"><input type="checkbox" name="includeContext"> <span>For non-Claude agents: include AGENTS.md and docs/nas.md in every prompt</span></label>
+      </details>
+
+      <div class="sheet-msg" id="settings-msg"></div>
+      <div class="sheet-actions">
+        <button type="button" class="ghost" id="settings-data">Open data folder</button>
+        <span class="spacer"></span>
+        <button type="button" class="ghost" id="settings-test">Test connection</button>
+        <button type="submit" class="primary" id="settings-save">Save</button>
+      </div>
+    </form>
+  </div>
+
+  <div id="toast" role="status" aria-live="polite"></div>
+
+  <script src="vendor/marked.umd.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

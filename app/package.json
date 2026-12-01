@@ -1,0 +1,9 @@
+{
+  "name": "nas_bot",
+  "productName": "NAS_BOT",
+  "version": "0.1.0",
+  "description": "Chat with your own AI agent to manage your home NAS over SSH. Hobby project: read SECURITY.md first.",
+  "main": "main.js",
+  "license": "MIT",
+  "private": true
+}
